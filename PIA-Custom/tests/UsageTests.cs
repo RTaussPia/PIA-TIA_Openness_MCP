@@ -19,6 +19,7 @@ internal static class UsageTests
         PlcInspectionReaderTests.Run();
         PlcGraphTests.Run();
         PlcFbdSourceTests.Run();
+        PlcCopyTests.Run();
         var sourceType = Guid.NewGuid();
         var sharedVersion = Guid.NewGuid();
         var versions = new HashSet<Guid> { sharedVersion };
@@ -40,6 +41,20 @@ internal static class UsageTests
         var libraries = new[] { "TIA_LIB_PIA_IndustrialAppSuite_A", "TIA_LIB_PIA_IndustrialAppSuite_B" };
         Require(UsageRules.ResolveLibraries(libraries, "Optimum").Length == 2, "Ambiguous aliases require selection.");
         Require(UsageRules.ResolveLibraries(libraries, libraries[0]).Single() == libraries[0], "Prefer an exact library name.");
+        var importSources = new[] { (Scope: "project", Name: "Project A"), (Scope: "global", Name: libraries[0]),
+            (Scope: "global", Name: libraries[1]) };
+        Require(UsageRules.SelectLibrarySources(importSources, "auto", "").SequenceEqual(new[] { 0, 1, 2 }),
+            "Keep both scopes available for an unspecified source.");
+        Require(UsageRules.SelectLibrarySources(importSources, "project", "").SequenceEqual(new[] { 0 }),
+            "Honor the explicitly selected project library.");
+        Require(UsageRules.SelectLibrarySources(importSources, "auto", libraries[1]).SequenceEqual(new[] { 2 }),
+            "A named global library selects only that source.");
+        Require(UsageRules.SelectLibrarySources(importSources, "global", "Optimum").SequenceEqual(new[] { 1, 2 }),
+            "Keep all global candidates for an ambiguous alias.");
+        Require(UsageRules.SelectLibrarySources(importSources, "global", "Other").Length == 0,
+            "Never fall back when the explicit library is unavailable.");
+        Require(UsageRules.SelectLibrarySources(importSources.Take(1), "auto", "").SequenceEqual(new[] { 0 }),
+            "A sole library needs no source selection.");
 
         string[] paths = { "Types/A/Parameter", "Types/A/Parameter/Child", "Types/A/Parameter2", "MasterCopies/B/Parameter" };
         Require(paths.Count(path => UsageRules.Matches(path, "parameter")) == 2, "Return all ambiguous folders.");

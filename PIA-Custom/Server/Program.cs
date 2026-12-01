@@ -26,6 +26,8 @@ internal static class Program
             McpServerTool.Create(typeof(LibraryUsageTool).GetMethod(nameof(LibraryUsageTool.CheckLibraryUsage))!),
             McpServerTool.Create(typeof(ProjectLibraryBlockTool).GetMethod(nameof(ProjectLibraryBlockTool.PlanProjectLibraryBlock))!),
             McpServerTool.Create(typeof(ProjectLibraryBlockTool).GetMethod(nameof(ProjectLibraryBlockTool.ApplyProjectLibraryBlock))!),
+            McpServerTool.Create(typeof(PlcCopyTool).GetMethod(nameof(PlcCopyTool.PlanPlcCopy))!),
+            McpServerTool.Create(typeof(PlcCopyTool).GetMethod(nameof(PlcCopyTool.ApplyPlcCopy))!),
             McpServerTool.Create(typeof(ProjectStructureTool).GetMethod(nameof(ProjectStructureTool.GetProjectStructure))!),
             McpServerTool.Create(typeof(ProjectKnowledgeTool).GetMethod(nameof(ProjectKnowledgeTool.GetProjectKnowledge))!),
             McpServerTool.Create(typeof(PlcInspectionTools).GetMethod(nameof(PlcInspectionTools.GetPlcBlockInterface))!),

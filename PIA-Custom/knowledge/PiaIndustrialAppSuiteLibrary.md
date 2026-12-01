@@ -10,6 +10,8 @@ Die folgenden Angaben gelten ab **Bausteinversion 3.14.0**. Maßgeblich ist die 
 
 `FB_MqttRuntime` stellt die Hauptverbindung zur IAS her. Der FB muss **mindestens einmal im Projekt** aufgerufen werden. Typischer Einsatzort ist der allgemeine Projektbereich.
 
+Die Begriffe **IAS Kommunikationsbaustein**, **Hauptverbindungsbaustein** und **MQTT Verbindungsbaustein** bezeichnen `FB_MqttRuntime` aus der globalen PIA Industrial App Suite Library.
+
 ## Features
 
 Unter `Features` liegen die Funktionen, die je nach Projekt und Station eingesetzt werden.

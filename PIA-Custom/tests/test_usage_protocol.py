@@ -115,7 +115,7 @@ class UsageProtocolTests(unittest.TestCase):
             result = self.call("PlanPlcFbdAppend", {"softwarePath": block["softwarePath"], "changes": changes})
             self.assertEqual(result["status"], "invalidChange")
 
-    def test_project_library_block_import_requires_exact_paths_version_and_approval(self):
+    def test_library_import_keeps_tool_names_and_checks_source_version_and_approval(self):
         tools = {tool["name"]: tool for tool in self.request("tools/list", {})["tools"]}
         plan = tools["PlanProjectLibraryBlock"]
         apply = tools["ApplyProjectLibraryBlock"]
@@ -124,17 +124,23 @@ class UsageProtocolTests(unittest.TestCase):
         self.assertTrue(apply["annotations"]["destructiveHint"])
         self.assertEqual(set(plan["inputSchema"]["required"]), {"softwarePath", "entry", "versionId", "targetFolder"})
         self.assertEqual(set(apply["inputSchema"]["required"]), {"planId", "approved"})
+        self.assertIn("scope", plan["inputSchema"]["properties"])
+        self.assertIn("library", plan["inputSchema"]["properties"])
         args = {"softwarePath": "PLC", "entry": "Types/Logging/FC_Log",
                 "versionId": str(uuid.uuid4()), "targetFolder": "Library/Logging"}
         for invalid, status in [
             ({"softwarePath": "PLC\nOther"}, "invalidSoftwarePath"),
-            ({"entry": "MasterCopies/FC_Log"}, "invalidEntry"),
+            ({"entry": "MasterCopies/RuntimeData"}, "invalidVersionId"),
             ({"entry": "Types/../FC_Log"}, "invalidEntry"),
             ({"entry": "Types//FC_Log"}, "invalidEntry"),
             ({"versionId": "3.15.0"}, "invalidVersionId"),
+            ({"versionId": ""}, "invalidVersionId"),
             ({"versionId": str(uuid.UUID(int=0))}, "invalidVersionId"),
             ({"targetFolder": "../Logging"}, "invalidTargetFolder"),
             ({"targetFolder": "Library\\Logging"}, "invalidTargetFolder"),
+            ({"scope": "unknown"}, "invalidScope"),
+            ({"scope": "project", "library": "IAS"}, "invalidLibrary"),
+            ({"scope": "global", "library": "IAS\nOther"}, "invalidLibrary"),
         ]:
             with self.subTest(invalid=invalid):
                 self.assertEqual(self.call("PlanProjectLibraryBlock", {**args, **invalid})["status"], status)
@@ -143,6 +149,36 @@ class UsageProtocolTests(unittest.TestCase):
                          "approvalRequired")
         self.assertEqual(self.call("ApplyProjectLibraryBlock", {"planId": plan_id, "approved": True})["status"],
                          "planNotFound")
+
+    def test_plc_copy_requires_valid_scope_and_explicit_approval(self):
+        tools = {tool["name"]: tool for tool in self.request("tools/list", {})["tools"]}
+        plan = tools["PlanPlcCopy"]
+        apply = tools["ApplyPlcCopy"]
+        self.assertTrue(plan["annotations"]["readOnlyHint"])
+        self.assertTrue(apply["annotations"]["destructiveHint"])
+        self.assertEqual(set(plan["inputSchema"]["required"]), {"softwarePath", "kind", "sourcePath", "targetFolder", "targetName"})
+        self.assertEqual(set(apply["inputSchema"]["required"]), {"planId", "approved"})
+        args = {"softwarePath": "PLC", "kind": "block", "sourcePath": "Station/Source",
+                "targetFolder": "Station", "targetName": "Target"}
+        for invalid, status in [
+            ({"kind": "folder"}, "invalidKind"),
+            ({"sourcePath": "../Source"}, "invalidTarget"),
+            ({"targetName": "Target\n"}, "invalidTarget"),
+            ({"targetFolder": "Station\\Target"}, "invalidTarget"),
+            ({"kind": "station"}, "invalidStationMapping"),
+            ({"sequence": 1, "selectedMembers": ["Data"]}, "invalidSelection"),
+            ({"selectedMembers": ["Data..State"]}, "invalidSelection"),
+            ({"externalBindings": [{"source": "Valve", "target": "Bad.Name"}]}, "invalidExternalBindings"),
+            ({"call": {"callerPath": "Station/Caller", "sourceNetwork": 0, "networkTitle": "Call target"}},
+             "invalidCall"),
+            ({"additionalObjects": [{"kind": "station", "sourcePath": "Other", "targetName": "OtherCopy"}]},
+             "invalidAdditionalObjects"),
+        ]:
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.call("PlanPlcCopy", {**args, **invalid})["status"], status)
+        plan_id = str(uuid.uuid4())
+        self.assertEqual(self.call("ApplyPlcCopy", {"planId": plan_id, "approved": False})["status"], "approvalRequired")
+        self.assertEqual(self.call("ApplyPlcCopy", {"planId": plan_id, "approved": True})["status"], "planNotFound")
 
     def test_fbd_documentation_is_optional_and_validated(self):
         basic = {"blockPath": "Station/FB_Station", "networks": ["RUNG #In Coil(#Out) END_RUNG"]}

@@ -60,6 +60,16 @@ internal static class UsageRules
         return names.Where(name => name.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
     }
 
+    internal static int[] SelectLibrarySources(IEnumerable<(string Scope, string Name)> sources, string scope, string library)
+    {
+        var choices = sources.ToArray();
+        var globalNames = new HashSet<string>(ResolveLibraries(choices.Where(source => source.Scope == "global")
+            .Select(source => source.Name), library), StringComparer.OrdinalIgnoreCase);
+        return Enumerable.Range(0, choices.Length).Where(index => choices[index].Scope == "project"
+            ? scope != "global" && library.Length == 0
+            : scope != "project" && globalNames.Contains(choices[index].Name)).ToArray();
+    }
+
     internal static bool MatchesTypeVersion(Guid sourceType, Guid projectType, HashSet<Guid> sourceVersions, Guid projectVersion) =>
         sourceType != Guid.Empty && sourceType == projectType && projectVersion != Guid.Empty && sourceVersions.Contains(projectVersion);
 

@@ -9,6 +9,9 @@
     <Compile Include="../Server/UsageRules.cs" Link="UsageRules.cs" />
     <Compile Include="../Server/PlcInterfaceReader.cs" Link="PlcInterfaceReader.cs" />
     <Compile Include="../Server/PlcCallReader.cs" Link="PlcCallReader.cs" />
+    <Compile Include="../Server/PlcCopyDocument.cs" Link="PlcCopyDocument.cs" />
+    <Compile Include="../Server/PlcProDiagWorkbook.cs" Link="PlcProDiagWorkbook.cs" />
+    <Reference Include="System.IO.Compression" />
     <Compile Include="../Server/PlcGraphReader.cs" Link="PlcGraphReader.cs" />
     <Compile Include="../Server/PlcGraphFlagChange.cs" Link="PlcGraphFlagChange.cs" />
     <Compile Include="../Server/PlcGraphImportComparison.cs" Link="PlcGraphImportComparison.cs" />

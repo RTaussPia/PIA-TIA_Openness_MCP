@@ -65,9 +65,25 @@ internal static class LibrarySelection
             if (copies != null)
                 foreach (var copy in copies.MasterCopies) yield return new Entry(Path + "/" + copy.Name, null, copy);
         }
+
+        internal Folder? FindChild(string name)
+        {
+            var typeFolder = types?.Folders.Find(name);
+            var copyFolder = copies?.Folders.Find(name);
+            if (typeFolder?.Name != name && copyFolder?.Name != name) return null;
+            return new Folder(Path + "/" + name, typeFolder, copyFolder);
+        }
+
+        internal Entry? FindEntry(string name)
+        {
+            var type = types?.Types.Find(name);
+            var copy = copies?.MasterCopies.Find(name);
+            if (type?.Name != name && copy?.Name != name) return null;
+            return new Entry(Path + "/" + name, type, copy);
+        }
     }
 
-    private sealed class Entry
+    internal sealed class Entry
     {
         internal string Path { get; }
         internal LibraryType? Type { get; }
@@ -80,6 +96,34 @@ internal static class LibrarySelection
             Copy = copy;
         }
     }
+
+    internal static Entry? FindExactEntry(ILibrary library, string path)
+    {
+        var segments = path.Split('/');
+        if (segments.Length < 2) return null;
+        Folder? folder = Root(library, segments[0]);
+        foreach (string segment in segments.Skip(1).Take(segments.Length - 2))
+            folder = folder?.FindChild(segment);
+        return folder?.FindEntry(segments.Last());
+    }
+
+    internal static IEnumerable<Entry> FindNamedEntries(ILibrary library, string path)
+    {
+        int separator = path.IndexOf('/');
+        if (separator <= 0) yield break;
+        var root = Root(library, path.Substring(0, separator));
+        if (root == null) yield break;
+        string name = path.Substring(path.LastIndexOf('/') + 1);
+        foreach (var folder in root.Walk())
+            if (folder.FindEntry(name) is Entry found) yield return found;
+    }
+
+    private static Folder? Root(ILibrary library, string section) => section switch
+    {
+        "Types" => new Folder("Types", library.TypeFolder, null),
+        "MasterCopies" => new Folder("MasterCopies", null, library.MasterCopyFolder),
+        _ => null
+    };
 
     internal static object Read(ProjectBase project, string scope, string libraryName, string query,
         bool selectFolder, bool includeReferences, Guid? selectedVersion)

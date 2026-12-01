@@ -8,13 +8,12 @@ Bereite im geöffneten TIA-Portal-Projekt einen Aufruf von `FB_MqttEvaluateSubCy
 
 2. **Zeitaufzeichnung und Versand festlegen.** Kläre, welcher Zeitraum aufgezeichnet werden soll. Prüfe passende Signale aus dem Stationsablauf und vorhandene standardisierte DB-Strukturen. Zeige bei mehreren Treffern die vollständigen Symbolpfade und Datentypen zur Auswahl.
 
-   - `Active` startet die Zeitmessung beim Wechsel auf `TRUE` und beendet sie beim Wechsel auf `FALSE`. Der Wechsel auf `FALSE` löst den Versand aus, wenn die Versandfreigabe während der Messung gesetzt war.
-   - Der Eingang für die Versandfreigabe muss während `Active = TRUE` mindestens einmal `TRUE` sein. Zu diesem Zeitpunkt übernimmt der Baustein die Eingangsdaten intern. Kläre, unter welchen Bedingungen gesendet werden soll und wann eine Aufzeichnung bewusst ohne Versand bleibt. Verwende für die Versandfreigabe den Pinnamen aus der ausgelesenen Projektschnittstelle.
-
-3. **Übrige Beschaltung ermitteln.** Beginne im Zielbaustein und folge dem Aufrufpfad zu den nächstgelegenen IAS-Aufrufen derselben Station. Nutze deren Beschaltung als Referenz für die Parameter, die der eingesetzte Subcycle-Baustein deklariert.
+3. **Beschaltung ermitteln.** Beginne im Zielbaustein und folge dem Aufrufpfad zu den nächstgelegenen IAS-Aufrufen derselben Station. Nutze deren Beschaltung als Referenz für die Parameter, die der eingesetzte Subcycle-Baustein deklariert.
 
    | Parameter | Beschaltungsregel |
    | --- | --- |
+   | `Active` | Setze den Eingang beim Start des Teilprozesses auf `TRUE` und am Ende auf `FALSE`. Solange `Active` auf `TRUE` steht, misst der Baustein die Dauer des Teilprozesses. Der Wechsel auf `FALSE` löst den Versand aus, wenn die Versandfreigabe während der Messung gesetzt war. |
+   | `SaveData` | Verwende den in der Projektschnittstelle gelesenen Pinnamen für die Versandfreigabe. Setze den Eingang während `Active = TRUE` mindestens einmal auf `TRUE`, sobald die benötigten Eingangsdaten vorliegen. Zu diesem Zeitpunkt übernimmt der Baustein die Daten für den späteren Versand. Zeige den Speicherzeitpunkt und seine Bedingung in der Vorschau. Kläre, wann eine Aufzeichnung bewusst ohne Versand bleibt. |
    | `MachineName`, `ModuleName`, `StationName`, `RuntimeData`, `RuntimeBuffer`, `RuntimeSettings` | Übernimm für vorhandene Pins passende Signale aus den nächstgelegenen IAS-Aufrufen derselben Station. Frage bei fehlenden oder widersprüchlichen Referenzen nach. |
    | `SubcycleName` | Schlage einen Namen aus dem Arbeitsschritt oder dem verwendeten Signal vor. Orientiere dich beim Deklarationsort an benachbarten Aufrufen. Fehlt eine Referenz, schlage eine Konstante direkt im aufrufenden Baustein vor. |
    | `Result` | Suche eine zum Teilprozess passende Statusstruktur vom deklarierten Typ. Frage bei fehlender Zuordnung nach. Bleibt die Zuordnung offen, zeige `Result` in der Vorschau als unbeschaltet. Prüfe vor der Umsetzung, ob die Einfügesprache und die Schnittstelle dies zulassen. |
