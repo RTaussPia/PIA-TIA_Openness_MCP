@@ -22,7 +22,18 @@ public static class ExcelExportTool
     public static object ExportExcel(
         [Description("Context-derived file title, 1–120 characters. Omit paths, file extensions, and timestamps.")] string title,
         [Description("1–64 unique, nonempty column headers in output order.")] string[] columns,
-        [Description("Up to 5,000 rows with exactly one cell per column. Cells accept text, numbers, booleans, or null. Total cell content limit is 4 million characters.")] JsonElement[][] rows)
+        [Description("Up to 5,000 rows with exactly one cell per column. Cells accept text, numbers, booleans, or null. Total cell content limit is 4 million characters.")] JsonElement[][] rows) =>
+        Export(title, columns, rows, ".xlsx", "Excel", ExcelWorkbook.Write);
+
+    [McpServerTool(Name = "ExportCsv"), Description("Create a UTF-8 comma-separated CSV file with headers and rows. Saves a new timestamped file in Documents/PIA-MCP/Exports.")]
+    public static object ExportCsv(
+        [Description("Context-derived file title, 1–120 characters. Omit paths, file extensions, and timestamps.")] string title,
+        [Description("1–64 unique, nonempty column headers in output order.")] string[] columns,
+        [Description("Up to 5,000 rows with exactly one cell per column. Cells accept text, numbers, booleans, or null. Total cell content limit is 4 million characters.")] JsonElement[][] rows) =>
+        Export(title, columns, rows, ".csv", "CSV", CsvTable.Write);
+
+    private static object Export(string title, string[] columns, JsonElement[][] rows, string extension, string format,
+        Action<Stream, string[], JsonElement[][]> write)
     {
         string? safeTitle = FileTitle(title);
         if (safeTitle == null) return new { status = "invalidTitle" };
@@ -32,7 +43,7 @@ public static class ExcelExportTool
         var headers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var column in columns)
             if (string.IsNullOrWhiteSpace(column) || !ValidText(column) || !headers.Add(column.Trim()))
-                return new { status = "invalidColumns", reason = "Headers must be unique, nonempty Excel text." };
+                return new { status = "invalidColumns", reason = $"Headers must be unique, nonempty {format} text." };
 
         if (rows == null || rows.Length > MaxRows) return new { status = "invalidRows", maximum = MaxRows };
         int size = columns.Sum(column => column.Length);
@@ -57,12 +68,12 @@ public static class ExcelExportTool
 
         try
         {
-            string path = ExcelWorkbook.Save(directory, safeTitle, timestamp, columns, rows);
+            string path = TableExportFile.Save(directory, safeTitle, timestamp, extension, stream => write(stream, columns, rows));
             return new { status = "exported", fileName = Path.GetFileName(path), path, rowCount = rows.Length, columnCount = columns.Length };
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            return new { status = "exportFailed", reason = "Cannot create a new Excel file in the local Documents export folder." };
+            return new { status = "exportFailed", reason = $"Cannot create a new {format} file in the local Documents export folder." };
         }
     }
 

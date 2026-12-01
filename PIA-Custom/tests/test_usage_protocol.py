@@ -1,4 +1,5 @@
 """Exercise the Debug server over stdio. Pass a folder to run the read-only live test."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -65,11 +66,12 @@ class UsageProtocolTests(unittest.TestCase):
     def test_registration_and_validation(self):
         tools = {tool["name"]: tool for tool in self.request("tools/list", {})["tools"]}
         self.assertIn("GetExport", tools)
-        export = tools["ExportExcel"]
-        self.assertEqual(set(export["inputSchema"]["required"]), {"title", "columns", "rows"})
-        self.assertFalse(export["annotations"]["readOnlyHint"])
-        self.assertFalse(export["annotations"]["idempotentHint"])
-        for name in ("GetProjectStructure", "GetProjectKnowledge", "GetCrossReferences", "DescribeBlockLogic",
+        for name in ("ExportExcel", "ExportCsv"):
+            export = tools[name]
+            self.assertEqual(set(export["inputSchema"]["required"]), {"title", "columns", "rows"})
+            self.assertFalse(export["annotations"]["readOnlyHint"])
+            self.assertFalse(export["annotations"]["idempotentHint"])
+        for name in ("GetProjectStructure", "GetProjectKnowledge", "GetCrossReferences", "GetPlcCallerChains", "GetPlcCallPaths", "DescribeBlockLogic",
                      "GetPlcTags", "GetPlcBlockInterface", "GetPlcCallConnections", "GetPlcBlockSource", "PlanPlcFbdAppend",
                      "PlanPlcSclAppend"):
             self.assertTrue(tools[name]["annotations"]["readOnlyHint"], name)
@@ -90,6 +92,18 @@ class UsageProtocolTests(unittest.TestCase):
         self.assertEqual(self.call("GetProjectStructure", {"folder": "Area"})["status"], "softwarePathRequired")
         self.assertEqual(self.call("GetProjectStructure", {"softwarePath": "PLC", "folder": "../Area"})["status"], "invalidFolder")
         block = {"softwarePath": "PLC", "blockPath": "Stations/FB_Test"}
+        self.assertEqual(set(tools["GetPlcCallerChains"]["inputSchema"]["required"]), {"softwarePath", "blockPath"})
+        self.assertEqual(self.call("GetPlcCallerChains", {**block, "maxDepth": 7})["status"], "invalidDepth")
+        self.assertEqual(self.call("GetPlcCallerChains", {**block, "stopFolders": ["../Stations"]})["status"], "invalidStopFolders")
+        self.assertEqual(self.call("GetPlcCallerChains", {**block, "blockPath": "Stations/../FB_Test"})["status"], "invalidBlockPath")
+        schema = tools["GetPlcCallPaths"]["inputSchema"]
+        self.assertEqual(set(schema["required"]), {"softwarePath", "blockPath"})
+        self.assertEqual(schema["properties"]["direction"]["default"], "callers")
+        self.assertIn("stopBlocks", schema["properties"])
+        self.assertNotIn("direction", tools["GetPlcCallerChains"]["inputSchema"]["properties"])
+        self.assertEqual(self.call("GetPlcCallPaths", {**block, "direction": "both"})["status"], "invalidDirection")
+        self.assertEqual(self.call("GetPlcCallPaths", {**block, "direction": "callees", "stopBlocks": ["../FB_Test"]})["status"], "invalidStopBlocks")
+        self.assertTrue((SERVER.parent / "capabilities" / "TracePlcCallPaths.md").is_file())
         self.assertEqual(self.call("GetPlcBlockInterface", {**block, "memberPath": "Data..Step"})["status"], "invalidMemberPath")
         self.assertEqual(self.call("GetPlcCallConnections", {**block, "network": -1})["status"], "invalidNetwork")
         self.assertEqual(self.call("GetPlcCallConnections", {**block, "limit": 101})["status"], "invalidPage")
@@ -309,6 +323,39 @@ class UsageProtocolTests(unittest.TestCase):
         self.assertNotIn("C3", cells)
         self.assertEqual(cells["A3"].findtext("s:is/s:t", namespaces=ns), "Ä & < >")
         self.assertEqual(cells["D3"].findtext("s:is/s:t", namespaces=ns), "_x005F_x0041_")
+
+    def test_csv_export_preserves_records_and_protects_text_cells(self):
+        marker = "CsvExportTest-" + uuid.uuid4().hex
+        columns = ["Station", "=Expression", "Number", "Called", "Notes"]
+        rows = [["Äußerer, Teil", " =1+1", -12.5, True, "Line 1\r\nLine \"2\""],
+                ["M0120", "@sum", None, False, ""]]
+        args = {"title": "../" + marker, "columns": columns, "rows": rows}
+        self.assertEqual(self.call("ExportCsv", {**args, "rows": [["one"]]})["status"], "invalidRowLength")
+        self.assertEqual(self.call("ExportCsv", {**args, "rows": [[{}, None, None, None, None]]})["status"], "invalidCell")
+
+        def export(payload, row_count, column_count):
+            report = self.call("ExportCsv", payload)
+            self.assertEqual(report["status"], "exported", report)
+            path = Path(report["path"])
+            self.assertTrue(path.is_absolute())
+            self.assertEqual(path.parent.parts[-2:], ("PIA-MCP", "Exports"))
+            self.assertRegex(path.name, rf"^{marker}(?:-\d+)?_\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}\.csv$")
+            self.addCleanup(path.unlink, missing_ok=True)
+            self.assertEqual((report["rowCount"], report["columnCount"]), (row_count, column_count))
+            return path
+
+        path = export(args, 2, 5)
+        self.assertNotEqual(path, export(args, 2, 5))
+        self.assertTrue(path.read_bytes().startswith(b"\xef\xbb\xbf"))
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            self.assertEqual(list(csv.reader(stream)), [
+                ["Station", "'=Expression", "Number", "Called", "Notes"],
+                ["Äußerer, Teil", "' =1+1", "-12.5", "true", "Line 1\r\nLine \"2\""],
+                ["M0120", "'@sum", "", "false", ""],
+            ])
+        single = export({**args, "columns": ["Value"], "rows": [[None]]}, 1, 1)
+        with single.open(encoding="utf-8-sig", newline="") as stream:
+            self.assertEqual(list(csv.reader(stream)), [["Value"], [""]])
 
     def test_live_project_structure(self):
         plc = os.getenv("PIA_TEST_STRUCTURE_PLC")

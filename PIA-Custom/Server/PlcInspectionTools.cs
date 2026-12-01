@@ -122,7 +122,7 @@ public static class PlcInspectionTools
         return null;
     }
 
-    private static bool ExactBlockPath(PlcSoftware plc, PlcBlock block, string requested)
+    internal static bool ExactBlockPath(PlcSoftware plc, PlcBlock block, string requested)
     {
         var fullName = LibraryUsage.ObjectPath(block, plc);
         if (fullName.Equals(plc.BlockGroup.Name + "/" + requested, StringComparison.OrdinalIgnoreCase))

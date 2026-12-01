@@ -21,9 +21,12 @@ internal static class Program
     {
         var builder = Host.CreateEmptyApplicationBuilder(null);
         var excelExport = McpServerTool.Create(typeof(ExcelExportTool).GetMethod(nameof(ExcelExportTool.ExportExcel))!);
+        var csvExport = McpServerTool.Create(typeof(ExcelExportTool).GetMethod(nameof(ExcelExportTool.ExportCsv))!);
         var tools = new List<McpServerTool>
         {
             McpServerTool.Create(typeof(LibraryUsageTool).GetMethod(nameof(LibraryUsageTool.CheckLibraryUsage))!),
+            McpServerTool.Create(typeof(PlcCallerChainsTool).GetMethod(nameof(PlcCallerChainsTool.GetPlcCallerChains))!),
+            McpServerTool.Create(typeof(PlcCallPathsTool).GetMethod(nameof(PlcCallPathsTool.GetPlcCallPaths))!),
             McpServerTool.Create(typeof(ProjectLibraryBlockTool).GetMethod(nameof(ProjectLibraryBlockTool.PlanProjectLibraryBlock))!),
             McpServerTool.Create(typeof(ProjectLibraryBlockTool).GetMethod(nameof(ProjectLibraryBlockTool.ApplyProjectLibraryBlock))!),
             McpServerTool.Create(typeof(PlcCopyTool).GetMethod(nameof(PlcCopyTool.PlanPlcCopy))!),
@@ -43,7 +46,8 @@ internal static class Program
             McpServerTool.Create(typeof(PlcGraphTools).GetMethod(nameof(PlcGraphTools.ApplyPlcGraphStepFlag))!),
             McpServerTool.Create(typeof(PlcGraphTools).GetMethod(nameof(PlcGraphTools.PlanPlcGraphStepFlagActions))!),
             McpServerTool.Create(typeof(PlcGraphTools).GetMethod(nameof(PlcGraphTools.ApplyPlcGraphStepFlagActions))!),
-            excelExport
+            excelExport,
+            csvExport
         };
         foreach (var name in new[] { "ListPortalProcessProjects", "AttachToOpenProject", "SaveProject", "GetExport",
             "GetCrossReferences", "DescribeBlockLogic", "GetPlcTags" })
@@ -51,6 +55,8 @@ internal static class Program
 
         var wrappedTools = Core.WrapTools(tools);
         excelExport.ProtocolTool.Annotations!.IdempotentHint = false;
+        csvExport.ProtocolTool.Annotations!.ReadOnlyHint = false;
+        csvExport.ProtocolTool.Annotations.IdempotentHint = false;
         builder.Services.AddMcpServer().WithStdioServerTransport().WithTools(wrappedTools);
         builder.Build().Run();
     }

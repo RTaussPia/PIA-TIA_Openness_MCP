@@ -20,6 +20,7 @@ internal static class UsageTests
         PlcGraphTests.Run();
         PlcFbdSourceTests.Run();
         PlcCopyTests.Run();
+        PlcCallPathTests.Run();
         var sourceType = Guid.NewGuid();
         var sharedVersion = Guid.NewGuid();
         var versions = new HashSet<Guid> { sharedVersion };

@@ -1,0 +1,7 @@
+node_modules/
+**/bin/
+**/obj/
+dist/
+wwwroot/assets/
+wwwroot/index.html
+wwwroot/pia-logo.jpg

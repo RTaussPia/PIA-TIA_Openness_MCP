@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Server/UsageRules.cs" Link="UsageRules.cs" />
+    <Compile Include="../Server/PlcCallPaths.cs" Link="PlcCallPaths.cs" />
     <Compile Include="../Server/PlcInterfaceReader.cs" Link="PlcInterfaceReader.cs" />
     <Compile Include="../Server/PlcCallReader.cs" Link="PlcCallReader.cs" />
     <Compile Include="../Server/PlcCopyDocument.cs" Link="PlcCopyDocument.cs" />

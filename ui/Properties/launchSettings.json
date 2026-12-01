@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TIA Assist": {
+      "commandName": "Project",
+      "commandLineArgs": "--open-browser"
+    }
+  }
+}

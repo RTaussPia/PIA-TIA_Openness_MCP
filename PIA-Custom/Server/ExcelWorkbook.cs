@@ -17,36 +17,11 @@ internal static class ExcelWorkbook
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
     private static readonly Regex ExcelEscape = new Regex(@"_x[0-9a-fA-F]{4}_", RegexOptions.CultureInvariant);
 
-    internal static string Save(string directory, string title, string timestamp, string[] columns, JsonElement[][] rows)
+    internal static void Write(Stream stream, string[] columns, JsonElement[][] rows)
     {
-        Directory.CreateDirectory(directory);
-        string temporary = Path.Combine(directory, "." + Guid.NewGuid().ToString("N") + ".tmp");
-        try
-        {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var package = new ZipArchive(file, ZipArchiveMode.Create))
-            {
-                WritePackageMetadata(package);
-                WriteSheet(package, columns, rows);
-            }
-
-            for (int sequence = 1; sequence <= 999; sequence++)
-            {
-                string suffix = sequence == 1 ? "" : "-" + sequence.ToString(CultureInfo.InvariantCulture);
-                string path = Path.Combine(directory, $"{title}{suffix}_{timestamp}.xlsx");
-                try
-                {
-                    File.Move(temporary, path);
-                    return path;
-                }
-                catch (IOException) when (File.Exists(path)) { }
-            }
-            throw new IOException("No available file name for this export.");
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+        using var package = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
+        WritePackageMetadata(package);
+        WriteSheet(package, columns, rows);
     }
 
     private static void WritePackageMetadata(ZipArchive package)

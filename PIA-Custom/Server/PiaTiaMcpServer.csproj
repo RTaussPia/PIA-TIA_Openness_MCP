@@ -20,6 +20,8 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../capabilities/CheckLibraryUsage.md" Link="capabilities/CheckLibraryUsage.md"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../capabilities/TracePlcCallPaths.md" Link="capabilities/TracePlcCallPaths.md"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../capabilities/ExportExcel.md" Link="capabilities/ExportExcel.md"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Reference Include="System.IO.Compression" />
